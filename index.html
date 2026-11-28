@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>주간 할 일</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분하고 손에 잡히는 개인 플래너, 군더더기 없이
+   IDEA: 스프링 노트의 주간 플래너 한 장 — 요일 칸마다 체크 박스
+   PICTURE: 7개 요일 칸 자체가 그림, 맨 위 주간 진행 링
+   COLOUR/TYPE: 흰 종이 + 잉크, 형광 코랄 체크, 파란 오늘 표시 / Do Hyeon + IBM Plex Sans KR
+   LAYOUT: 제목·주 이동·진행 링 → 요일 카드 그리드(모바일 1열) */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#14161b);--paper:light-dark(#f6f6f3,#1d2027);--ink:light-dark(#16181d,#eceef2);
+--mute:light-dark(#6a6f7a,#9aa0ab);--line:light-dark(#e3e3de,#2c3038);--acc:light-dark(#ff5a4e,#ff7a6f);
+--blue:light-dark(#2f5bea,#7d9bff);--hl:light-dark(#fff1b8,#3a3520)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:center}
+h1{font:400 clamp(32px,6vw,48px)/1.05 "Do Hyeon",sans-serif;margin:0;text-wrap:balance}
+.nav{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap}
+.nav b{font-weight:600;padding:0 6px;white-space:nowrap}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:0 14px}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ic{width:44px;padding:0;font-size:20px}
+.ring{position:relative;width:104px;height:104px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.1}
+.ring strong{font:400 30px "Do Hyeon",sans-serif}.ring small{font-size:13px;color:var(--mute)}
+.bulk{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.bulk input{flex:1 1 220px}
+input[type=text]{font:inherit;font-size:16px;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px;width:100%}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px;margin-top:22px}
+.day{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;display:flex;flex-direction:column}
+.day.today{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dh h2{font:400 24px/1.1 "Do Hyeon",sans-serif;margin:0}
+.dh h2 span{font:500 13px "IBM Plex Sans KR",sans-serif;color:var(--mute);margin-left:6px}
+.tag{font-size:12px;color:#fff;background:var(--blue);border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:3px;font-family:"IBM Plex Sans KR",sans-serif}
+.cnt{font-size:13px;color:var(--mute);white-space:nowrap}
+.bar{height:4px;background:var(--line);border-radius:4px;margin:10px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:4px;transition:width .3s}
+ul{list-style:none;margin:0;padding:0;flex:1}
+li{display:flex;align-items:center;gap:4px;border-bottom:1px dashed var(--line)}
+li label{flex:1;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;padding:4px 0}
+li input[type=checkbox]{appearance:none;flex:none;width:22px;height:22px;border:2px solid var(--mute);border-radius:6px;margin:0;display:grid;place-content:center;cursor:pointer}
+li input:checked{background:var(--acc);border-color:var(--acc)}
+li input:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+li span{overflow-wrap:anywhere}
+li.done span{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--acc);text-decoration-thickness:2px}
+li .x{border:0;background:none;width:40px;color:var(--mute);font-size:18px;padding:0}
+li .x:hover{color:var(--acc)}
+.edit{font-size:16px}
+.empty{color:var(--mute);font-size:14px;padding:10px 0}
+form{display:flex;gap:6px;margin-top:10px}
+form button{flex:none}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.welcome{margin-top:18px;background:var(--hl);border-radius:16px;padding:16px;display:grid;gap:10px}
+.welcome h3{margin:0;font:400 22px/1.2 "Do Hyeon",sans-serif}.welcome p{margin:0;font-size:15px}
+.welcome .row{display:flex;gap:8px;flex-wrap:wrap}.welcome .row input{flex:1 1 200px;background:var(--bg)}
+.warn{margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid var(--acc);font-size:14px}
+.panel{margin-top:14px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px}
+.panel textarea{font:14px/1.4 ui-monospace,monospace;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:96px;width:100%;resize:vertical}
+.panel p{margin:0;font-size:14px;color:var(--mute)}
+.who{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);border-radius:99px;padding:6px 14px 6px 6px;font-weight:600;font-size:15px}
+.chip i{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-content:center;font:400 16px "Do Hyeon",sans-serif}
+.who button{min-height:36px;padding:0 12px;font-size:13px}
+@keyframes pop{0%{transform:scale(.9);opacity:0}60%{transform:scale(1.04);opacity:1}100%{transform:none}}
+.pop{animation:pop .45s ease-out}
+@keyframes glow{0%{background:var(--hl)}100%{background:transparent}}
+h1.glow{animation:glow 1.6s ease-out;border-radius:8px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;display:flex;gap:12px;align-items:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1;pointer-events:auto}
+.toast button{min-height:32px;background:none;color:var(--bg);border-color:currentColor;padding:0 10px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:600px){header{grid-template-columns:minmax(0,1fr) 88px}.ring{width:88px;height:88px}.ring strong{font-size:24px}}
+</style>
+</head>
+<body>
+<main class="band">
+  <header>
+    <div>
+      <p class="who" id="who" hidden><span class="chip" id="chip"><i id="ini"></i><span id="whoName"></span></span><button id="rename">이름 바꾸기</button></p>
+      <h1>이번 주 할 일</h1>
+      <div class="nav">
+        <button class="ic" id="prev" aria-label="지난 주">‹</button>
+        <b id="range"></b>
+        <button class="ic" id="next" aria-label="다음 주">›</button>
+        <button id="thisWeek">이번 주로</button>
+      </div>
+    </div>
+    <div class="ring" aria-live="polite">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--line)" stroke-width="10"/><circle id="arc" cx="50" cy="50" r="42" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="263.9" style="transition:stroke-dashoffset .4s"/></svg>
+      <div><strong id="pct">0%</strong><small id="sum">0 / 0</small></div>
+    </div>
+  </header>
+
+  <div class="welcome" id="welcome" hidden>
+    <h3>나만의 주간 체크리스트</h3>
+    <p>이 링크를 받은 사람은 누구나 자기 체크리스트를 따로 만들 수 있어요. 적은 내용은 지금 쓰는 기기의 브라우저에만 저장돼서 다른 사람은 볼 수 없어요.</p>
+    <form class="row" id="nameForm"><input type="text" id="nameIn" maxlength="20" placeholder="이름 또는 별명 (선택)" aria-label="이름"><button class="pri">시작하기</button></form>
+  </div>
+  <p class="warn" id="warn" hidden>이 브라우저에서는 저장이 되지 않아요. 창을 닫으면 내용이 사라지니, 일반 브라우저(Safari, Chrome)에서 열어 주세요.</p>
+
+  <div class="bulk">
+    <input type="text" id="bulkIn" placeholder="매일 할 일 (예: 운동 30분)" aria-label="7일 모두에 추가할 할 일">
+    <button class="pri" id="bulkAll">7일 모두 추가</button>
+    <button id="bulkWk">평일만 추가</button>
+  </div>
+  <p class="note" id="sampleNote" hidden>예시 할 일이 들어 있어요. 아래 ‘이번 주 비우기’로 지우고 시작하세요.</p>
+
+  <section class="grid" id="grid"></section>
+
+  <div class="foot">
+    <button id="carry">못 끝낸 일 다음 주로 옮기기</button>
+    <button id="clear">이번 주 비우기</button>
+    <button id="bkCopy">백업 코드 복사</button>
+    <button id="bkOpen">백업 불러오기</button>
+  </div>
+  <div class="panel" id="bkPanel" hidden>
+    <p>다른 기기에서 복사한 백업 코드를 붙여 넣으면 그 기록으로 바뀌어요.</p>
+    <textarea id="bkText" aria-label="백업 코드"></textarea>
+    <div class="row" style="display:flex;gap:8px"><button class="pri" id="bkApply">불러오기</button><button id="bkClose">닫기</button></div>
+  </div>
+  <p class="note">할 일 글자를 두 번 누르면 수정할 수 있어요. 기록은 이 기기의 브라우저에만 저장돼요. 기기를 바꿀 땐 백업 코드로 옮기세요.</p>
+</main>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo">되돌리기</button></div>
+
+<script>
+{
+const KEY='weekly-todo-v1', DAYS=['월','화','수','목','금','토','일'];
+let db={}, store=true;
+try{db=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){store=false}
+const save=()=>{if(!store)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+let cur=monday(new Date()), undoSnap=null, tTimer;
+
+const week=k=>{if(!db[k])db[k]=DAYS.map(()=>[]);return db[k]};
+
+
+const el=id=>document.getElementById(id), grid=el('grid');
+
+function snapshot(msg){undoSnap=JSON.stringify(db);el('undo').hidden=false;el('tmsg').textContent=msg;el('toast').classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>el('toast').classList.remove('on'),4000)}
+
+function render(){
+  const k=key(cur), w=week(k), today=key(new Date()), end=addDays(cur,6);
+  el('range').textContent=`${cur.getMonth()+1}월 ${cur.getDate()}일 – ${end.getMonth()+1}월 ${end.getDate()}일`;
+  const isThis=k===key(monday(new Date()));
+  const nm=db.name||''; document.querySelector('h1').textContent=(nm?nm+'의 ':'')+(isThis?'이번 주 할 일':'주간 할 일');
+  el('who').hidden=!db.started; el('whoName').textContent=nm?nm+' 님':'나'; el('ini').textContent=(nm||'나').slice(0,1);
+  el('welcome').hidden=!!db.started; el('warn').hidden=store;
+  el('thisWeek').hidden=isThis;
+  el('sampleNote').hidden=!db.sample;
+  grid.innerHTML=w.map((list,i)=>{
+    const d=addDays(cur,i), done=list.filter(x=>x.d).length, isT=key(d)===today;
+    return `<article class="day${isT?' today':''}" data-i="${i}">
+      <div class="dh"><h2>${DAYS[i]}요일<span>${d.getMonth()+1}/${d.getDate()}</span>${isT?'<em class="tag">오늘</em>':''}</h2>
+      <span class="cnt">${done} / ${list.length}</span></div>
+      <div class="bar"><i style="width:${list.length?done/list.length*100:0}%"></i></div>
+      <ul>${list.length?list.map(x=>`<li class="${x.d?'done':''}" data-id="${esc(x.id)}">
+        <label><input type="checkbox" ${x.d?'checked':''} aria-label="완료"><span>${esc(x.t)}</span></label>
+        <button class="x" aria-label="삭제">×</button></li>`).join(''):'<li class="empty">할 일이 없어요</li>'}</ul>
+      <form><input type="text" placeholder="할 일 추가" aria-label="${DAYS[i]}요일 할 일 추가"><button aria-label="추가">+</button></form>
+    </article>`}).join('');
+  const all=w.flat(), dn=all.filter(x=>x.d).length, p=all.length?Math.round(dn/all.length*100):0;
+  el('pct').textContent=p+'%'; el('sum').textContent=`${dn} / ${all.length}`;
+  el('arc').style.strokeDashoffset=263.9*(1-p/100);
+}
+
+const findItem=(li)=>{const i=+li.closest('.day').dataset.i, list=week(key(cur))[i];return {list,idx:list.findIndex(x=>x.id===li.dataset.id)}};
+
+grid.addEventListener('change',e=>{
+  if(e.target.type!=='checkbox')return;
+  const {list,idx}=findItem(e.target.closest('li')); list[idx].d=e.target.checked; save(); render();
+});
+grid.addEventListener('click',e=>{
+  const b=e.target.closest('.x'); if(!b)return;
+  snapshot('삭제했어요');
+  const {list,idx}=findItem(b.closest('li')); list.splice(idx,1); save(); render();
+});
+grid.addEventListener('submit',e=>{
+  e.preventDefault(); const inp=e.target.querySelector('input'), v=inp.value.trim(); if(!v)return;
+  const i=+e.target.closest('.day').dataset.i;
+  week(key(cur))[i].push({id:uid(),t:v,d:false}); delete db.sample; save(); render();
+  grid.querySelector(`.day[data-i="${i}"] form input`).focus();
+});
+grid.addEventListener('dblclick',e=>{
+  const sp=e.target.closest('li span'); if(!sp)return; e.preventDefault();
+  const li=sp.closest('li'), {list,idx}=findItem(li), inp=document.createElement('input');
+  inp.type='text'; inp.className='edit'; inp.value=list[idx].t; sp.replaceWith(inp); inp.focus(); inp.select();
+  let fin=false; const done=ok=>{if(fin)return;fin=true;const v=inp.value.trim();if(ok&&v){list[idx].t=v;save()}render()};
+  inp.addEventListener('keydown',k=>{if(k.key==='Enter'){k.preventDefault();done(true)}if(k.key==='Escape')done(false)});
+  inp.addEventListener('blur',()=>done(true));
+  inp.addEventListener('click',k=>k.preventDefault());
+});
+
+function bulk(days){
+  const v=el('bulkIn').value.trim(); if(!v){el('bulkIn').focus();return}
+  const w=week(key(cur)); days.forEach(i=>w[i].push({id:uid(),t:v,d:false}));
+  el('bulkIn').value=''; save(); render(); snapshot(`${days.length}일에 추가했어요`);
+}
+el('bulkAll').onclick=()=>bulk([0,1,2,3,4,5,6]);
+el('bulkWk').onclick=()=>bulk([0,1,2,3,4]);
+el('bulkIn').addEventListener('keydown',e=>{if(e.key==='Enter')bulk([0,1,2,3,4,5,6])});
+
+el('prev').onclick=()=>{cur=addDays(cur,-7);render()};
+el('next').onclick=()=>{cur=addDays(cur,7);render()};
+el('thisWeek').onclick=()=>{cur=monday(new Date());render()};
+
+el('carry').onclick=()=>{
+  const w=week(key(cur)), nk=key(addDays(cur,7)), nw=week(nk); let n=0;
+  snapshot('');
+  w.forEach((list,i)=>list.filter(x=>!x.d).forEach(x=>{nw[i].push({id:uid(),t:x.t,d:false});n++}));
+  for(let i=0;i<7;i++) w[i]=w[i].filter(x=>x.d);
+  if(!n){el('tmsg').textContent='옮길 일이 없어요';return}
+  el('tmsg').textContent=`${n}개를 다음 주 같은 요일로 옮겼어요`; save(); render();
+};
+el('clear').onclick=()=>{snapshot('이번 주를 비웠어요');db[key(cur)]=DAYS.map(()=>[]);delete db.sample;save();render()};
+el('undo').onclick=()=>{if(undoSnap){db=JSON.parse(undoSnap);undoSnap=null;save();render()}el('toast').classList.remove('on')};
+
+el('nameForm').addEventListener('submit',e=>{
+  e.preventDefault(); db.name=el('nameIn').value.trim().slice(0,20); db.started=true; save(); render();
+  el('nameIn').blur(); window.scrollTo({top:0,behavior:'smooth'});
+  const c=el('chip'), h=document.querySelector('h1');
+  [c,h].forEach(x=>x.classList.remove('pop','glow')); void c.offsetWidth;
+  c.classList.add('pop'); h.classList.add('glow');
+  el('tmsg').textContent=db.name?`반가워요, ${db.name} 님! 이제 할 일을 적어 보세요`:'시작했어요! 이제 할 일을 적어 보세요';
+  el('undo').hidden=true; el('toast').classList.add('on'); clearTimeout(tTimer);
+  tTimer=setTimeout(()=>{el('toast').classList.remove('on');el('undo').hidden=false},3500);
+});
+el('rename').onclick=()=>{el('nameIn').value=db.name||'';db.started=false;render();el('nameIn').focus()};
+el('bkCopy').onclick=async()=>{
+  const code=btoa(unescape(encodeURIComponent(JSON.stringify(db))));
+  try{await navigator.clipboard.writeText(code);el('tmsg').textContent='백업 코드를 복사했어요'}
+  catch(e){el('bkPanel').hidden=false;el('bkText').value=code;el('bkText').select();el('tmsg').textContent='코드를 직접 복사해 주세요'}
+  el('toast').classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>el('toast').classList.remove('on'),3000);
+};
+el('bkOpen').onclick=()=>{el('bkPanel').hidden=false;el('bkText').value='';el('bkText').focus()};
+el('bkClose').onclick=()=>{el('bkPanel').hidden=true};
+el('bkApply').onclick=()=>{
+  try{const d=JSON.parse(decodeURIComponent(escape(atob(el('bkText').value.trim()))));
+    if(!d||typeof d!=='object'||Array.isArray(d))throw 0;
+    snapshot('백업을 불러왔어요');db=d;db.started=true;save();el('bkPanel').hidden=true;render();
+  }catch(e){el('bkText').focus();el('tmsg').textContent='코드가 올바르지 않아요';el('toast').classList.add('on')}
+};
+
+render();
+}
+</script>
+</body>
+</html>
